@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tic Tac Toe - PL</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1a1a2e;
+            color: #fff;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            overscroll-behavior: contain; 
+        }
+        h1 {
+            margin: 10px 0 5px 0;
+            font-size: 1.8rem;
+            color: #e2e8f0;
+        }
+        #status {
+            font-size: 1rem;
+            margin-bottom: 15px;
+            color: #00adb5;
+            font-weight: 600;
+            text-align: center;
+        }
+        .menu, .difficulty-menu {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 10px;
+            width: 100%;
+            max-width: 340px;
+        }
+        button {
+            padding: 10px 15px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            border: none;
+            background-color: #222831;
+            color: #eeeeee;
+            flex: 1 1 auto;
+            min-width: 70px;
+            touch-action: manipulation;
+        }
+        button.active {
+            background-color: #00adb5;
+            color: #fff;
+        }
+        .difficulty-menu button.active {
+            background-color: #ff5722;
+        }
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 15px;
+            background: #222831;
+            padding: 10px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .score-item {
+            text-align: center;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #b2bec3;
+        }
+        .score-number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 3px;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            background-color: #393e46;
+            padding: 8px;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            width: 90vw;
+            height: 90vw;
+            max-width: 320px;
+            max-height: 320px;
+            box-sizing: border-box;
+        }
+        .cell {
+            background-color: #222831;
+            font-size: 12vw;
+            font-weight: 800;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            border-radius: 8px;
+            touch-action: manipulation; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        @media (min-width: 400px) {
+            .cell {
+                font-size: 48px;
+            }
+        }
+        .cell.x-color {
+            color: #a29bfe;
+            text-shadow: 0 0 10px rgba(162, 155, 254, 0.5);
+        }
+        .cell.o-color {
+            color: #ff7675;
+            text-shadow: 0 0 10px rgba(255, 118, 117, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tic Tac Toe</h1>
+    <div id="status">Choose Game Mode</div>
+    
+    <div class="menu">
+        <button id="btnLocal" class="active" onclick="setMode('local')">Local</button>
+        <button id="btnAI" onclick="setMode('ai')">vs AI</button>
+        <button onclick="resetGame()">Restart</button>
+        <button onclick="resetScores()" style="background-color: #d63031;">Reset</button>
+    </div>
+
+    <div class="difficulty-menu" id="diffMenu" style="display: none;">
+        <button id="btnEasy" class="active" onclick="setDifficulty('easy')">Easy</button>
+        <button id="btnMedium" onclick="setDifficulty('medium')">Medium</button>
+        <button id="btnHard" onclick="setDifficulty('hard')">Hard</button>
+    </div>
+
+    <div class="score-board">
+        <div class="score-item">Player X<div class="score-number" id="scoreX">0</div></div>
+        <div class="score-item">Draws<div class="score-number" id="scoreDraws">0</div></div>
+        <div class="score-item">Player O<div class="score-number" id="scoreO">0</div></div>
+    </div>
+
+    <div class="board">
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+    </div>
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        const btnLocal = document.getElementById('btnLocal');
+        const btnAI = document.getElementById('btnAI');
+        const diffMenu = document.getElementById('diffMenu');
+        
+        let currentPlayer = 'X';
+        let gameActive = true;
+        let gameMode = 'local'; 
+        let difficulty = 'easy';
+
+        let scores = JSON.parse(localStorage.getItem('xo_scores')) || { x: 0, o: 0, draws: 0 };
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+
+        function updateScoreBoard() {
+            document.getElementById('scoreX').innerText = scores.x;
+            document.getElementById('scoreO').innerText = scores.o;
+            document.getElementById('scoreDraws').innerText = scores.draws;
+            localStorage.setItem('xo_scores', JSON.stringify(scores));
+        }
+
+        function resetScores() {
+            scores = { x: 0, o: 0, draws: 0 };
+            updateScoreBoard();
+        }
+
+        function setMode(mode) {
+            gameMode = mode;
+            if (mode === 'local') {
+                btnLocal.classList.add('active');
+                btnAI.classList.remove('active');
+                diffMenu.style.display = 'none';
+            } else {
+                btnAI.classList.add('active');
+                btnLocal.classList.remove('active');
+                diffMenu.style.display = 'flex';
+            }
+            resetGame();
+        }
+
+        function setDifficulty(level) {
+            difficulty = level;
+            document.querySelectorAll('.difficulty-menu button').forEach(btn => btn.classList.remove('active'));
+            if (level === 'easy') document.getElementById('btnEasy').classList.add('active');
+            if (level === 'medium') document.getElementById('btnMedium').classList.add('active');
+            if (level === 'hard') document.getElementById('btnHard').classList.add('active');
+            resetGame();
+        }
+
+        function handleCellClick() {
+            if (this.innerText !== '' || !gameActive) return;
+            if (gameMode === 'ai' && currentPlayer === 'O') return;
+
+            this.innerText = currentPlayer;
+            this.classList.add(currentPlayer === 'X' ? 'x-color' : 'o-color');
+            
+            if (checkResult(currentPlayer)) return;
+
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            statusText.innerText = gameMode === 'local' ? `Player ${currentPlayer}'s turn` : "Your turn (X)";
+
+            if (gameMode === 'ai' && currentPlayer === 'O' && gameActive) {
+                setTimeout(makeAIMove, 400);
+            }
+        }
+
+        function makeAIMove() {
+            let bestMove;
+
+            if (difficulty === 'easy') {
+                bestMove = getRandomMove();
+            } else if (difficulty === 'medium') {
+                bestMove = getMediumMove();
+            } else if (difficulty === 'hard') {
+                bestMove = getBestMoveMinimax();
+            }
+
+            if (bestMove !== undefined) {
+                cells[bestMove].innerText = 'O';
+                cells[bestMove].classList.add('o-color');
+                
+                if (checkResult('O')) return;
+                
+                currentPlayer = 'X';
+                statusText.innerText = "Your turn (X)";
+            }
+        }
+
+        function getRandomMove() {
+            const emptyIndices = [];
+            cells.forEach((cell, index) => { if (cell.innerText === '') emptyIndices.push(index); });
+            return emptyIndices.length > 0 ? emptyIndices[Math.floor(Math.random() * emptyIndices.length)] : undefined;
+        }
+
+        function getMediumMove() {
+            for (let cond of winningConditions) {
+                let text = cond.map(i => cells[i].innerText);
+                if (text.filter(t => t === 'O').length === 2 && text.filter(t => t === '').length === 1) {
+                    return cond[text.indexOf('')];
+                }
+            }
+            for (let cond of winningConditions) {
+                let text = cond.map(i => cells[i].innerText);
+                if (text.filter(t => t === 'X').length === 2 && text.filter(t => t === '').length === 1) {
+                    return cond[text.indexOf('')];
+                }
+            }
+            return getRandomMove();
+        }
+
+        function getBestMoveMinimax() {
+            let bestScore = -Infinity;
+            let move;
+            cells.forEach((cell, index) => {
+                if (cell.innerText === '') {
+                    cell.innerText = 'O';
+                    let score = minimax(false);
+                    cell.innerText = '';
+                    if (score > bestScore) {
+                        bestScore = score;
+                        move = index;
+                    }
+                }
+            });
+            return move;
+        }
+
+        function minimax(isMaximizing) {
+            if (checkWinningState('O')) return 10;
+            if (checkWinningState('X')) return -10;
+            if ([...cells].every(c => c.innerText !== '')) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                cells.forEach(cell => {
+                    if (cell.innerText === '') {
+                        cell.innerText = 'O';
+                        let score = minimax(false);
+                        cell.innerText = '';
+                        bestScore = Math.max(score, bestScore);
+                    }
+                });
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                cells.forEach(cell => {
+                    if (cell.innerText === '') {
+                        cell.innerText = 'X';
+                        let score = minimax(true);
+                        cell.innerText = '';
+                        bestScore = Math.min(score, bestScore);
+                    }
+                });
+                return bestScore;
+            }
+        }
+
+        function checkWinningState(player) {
+            return winningConditions.some(cond => cond.every(i => cells[i].innerText === player));
+        }
+
+        function checkResult(player) {
+            if (checkWinningState(player)) {
+                statusText.innerText = `Player ${player} WINS! 🎉`;
+                gameActive = false;
+                
+                if (player === 'X') scores.x++;
+                else scores.o++;
+                
+                updateScoreBoard();
+                return true;
+            }
+            if ([...cells].every(cell => cell.innerText !== '')) {
+                statusText.innerText = "It's a Draw! 🤝";
+                gameActive = false;
+                scores.draws++;
+                updateScoreBoard();
+                return true;
+            }
+            return false;
+        }
+
+        function resetGame() {
+            currentPlayer = 'X';
+            gameActive = true;
+            statusText.innerText = gameMode === 'local' ? "Player X's turn" : "Your turn (X)";
+            cells.forEach(cell => {
+                cell.innerText = '';
+                cell.className = 'cell';
+            });
+        }
+
+        updateScoreBoard();
+        resetGame();
+    </script>
+</body>
+</html>
